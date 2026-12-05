@@ -1313,7 +1313,7 @@
     "@nodeforge/runner": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/vscode": "^1.140.0",
     "esbuild": "^0.28.2",
     "typescript": "^5.6.3"
