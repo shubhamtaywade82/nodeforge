@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vscode = require("vscode");
 
-const NODEFORGE_EXTENSION_ID = "nodeforge.nodeforge";
+const NODEFORGE_EXTENSION_ID = "ShubhamTaywade.nodeforge";
 const REQUIRED_COMMANDS = [
   "nodeforge.analyzeWorkspace",
   "nodeforge.runDiagnostics",

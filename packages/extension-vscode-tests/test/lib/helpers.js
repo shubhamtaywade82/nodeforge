@@ -1,7 +1,7 @@
 const assert = require("node:assert");
 const vscode = require("vscode");
 
-const EXTENSION_ID = "nodeforge.nodeforge";
+const EXTENSION_ID = "ShubhamTaywade.nodeforge";
 
 async function activateExtension()                                     {
   const ext = vscode.extensions.getExtension(EXTENSION_ID);
