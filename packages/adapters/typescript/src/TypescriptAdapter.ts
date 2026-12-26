@@ -114,7 +114,7 @@ export class TypescriptAdapter {
  *   3. PATH lookup via `resolveExecutable("tsc")`  — global install
  */
 async function resolveTscBinary(workspaceRoot: string): Promise<string | undefined> {
-  const localBin = path.join(workspaceRoot, "node_modules", ".bin", "tsc");
+  const localBin = path.resolve(workspaceRoot, "node_modules", ".bin", "tsc");
   try {
     const fs = await import("node:fs/promises");
     await fs.access(localBin);
@@ -123,7 +123,7 @@ async function resolveTscBinary(workspaceRoot: string): Promise<string | undefin
     // try next resolution step
   }
 
-  const directPath = path.join(workspaceRoot, "node_modules", "typescript", "bin", "tsc");
+  const directPath = path.resolve(workspaceRoot, "node_modules", "typescript", "bin", "tsc");
   try {
     const fs = await import("node:fs/promises");
     await fs.access(directPath);

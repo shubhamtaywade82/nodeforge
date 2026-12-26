@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import {
   NonZeroExitError,
   ProcessCancelledError,
+  ProcessSpawnError,
   ProcessTimeoutError,
   type CommandRequest
 } from "@nodeforge/contracts";
@@ -136,5 +137,15 @@ describe("ProcessRunner", () => {
       cwd: __dirname // vitest runs in this dir, use it as a known cwd
     });
     expect(result.stdout).toBe(__dirname);
+  });
+
+  it("rejects ENOENT cleanly with ProcessSpawnError instead of emitting uncaught error", async () => {
+    await expect(
+      runner.run({
+        command: "nodeforge-definitely-missing-binary-xyz",
+        args: [],
+        cwd: process.cwd()
+      })
+    ).rejects.toBeInstanceOf(ProcessSpawnError);
   });
 });

@@ -69,10 +69,7 @@ export class ProcessRunner {
       );
     }
 
-    if (typeof child.pid !== "number") {
-      throw new ProcessSpawnError(`Spawned "${request.command}" but no pid was assigned`);
-    }
-    const pid = child.pid;
+    const pid = typeof child.pid === "number" ? child.pid : 0;
     const startedAt = Date.now();
 
     const stdoutBuf = new BoundedBuffer(maxBufferChars);
@@ -151,6 +148,7 @@ export class ProcessRunner {
     }
 
     return new Promise<CommandResult>((resolve, reject) => {
+      // Attach the error listener before checking pid so async ENOENT never throws uncaught.
       child.on("error", (err) => {
         if (settled) return;
         settled = true;
@@ -158,6 +156,18 @@ export class ProcessRunner {
         if (request.signal) request.signal.removeEventListener("abort", onAbort);
         reject(new ProcessSpawnError(`Process "${request.command}" emitted error`, { cause: err }));
       });
+
+      if (typeof child.pid !== "number") {
+        // Wait for the error event when possible; fall back if spawn gave no pid and no error.
+        setImmediate(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          if (request.signal) request.signal.removeEventListener("abort", onAbort);
+          reject(new ProcessSpawnError(`Spawned "${request.command}" but no pid was assigned`));
+        });
+        return;
+      }
 
       child.on("close", (code, signal) => {
         if (settled) return;
@@ -261,7 +271,7 @@ export async function resolveExecutable(name: string): Promise<string | undefine
         // lstat is enough — we only need to know the file exists.
         const fs = await import("node:fs/promises");
         await fs.access(candidate);
-        return candidate;
+        return path.resolve(candidate);
       } catch {
         // continue
       }
