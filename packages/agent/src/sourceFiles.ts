@@ -28,11 +28,16 @@ const SECRET_FILE_PATTERNS: readonly RegExp[] = [
   /^\.npmrc$/i,
   /^\.netrc$/i,
   /^\.pypirc$/i,
+  /^\.pgpass$/i,
+  /^\.git-credentials$/i,
   /^id_(?:rsa|dsa|ecdsa|ed25519)(?:\.pub)?$/i,
-  /\.(?:pem|key|p12|pfx|jks|keystore)$/i,
-  /^credentials(?:\.json)?$/i,
+  /\.(?:pem|key|p12|pfx|jks|keystore|sqlite3?|db)$/i,
+  /^credentials(?:\.json|\.ya?ml\.enc)?$/i,
+  /^master\.key$/i,
   /^secrets?\.(?:json|ya?ml|toml)$/i
 ];
+
+const UNSAFE_REGEX_QUANTIFIER = /\([^)]*[+*][^)]*\)[+*]|\{[0-9,]+\}\+|\*\+|\+\*/;
 
 export type SourceAccessError =
   | "PATH_OUTSIDE_WORKSPACE"
@@ -57,10 +62,13 @@ export class SourceAccessDeniedError extends Error {
 export function denyReason(relativePath: string): string | undefined {
   const segments = relativePath.split(/[\\/]+/).filter(Boolean);
   for (const segment of segments.slice(0, -1)) {
-    if (segment === ".git" || segment === "node_modules") return `"${segment}" directories are not accessible.`;
+    if (segment === ".git" || segment === "node_modules" || segment === ".ssh") {
+      return `"${segment}" directories are not accessible.`;
+    }
   }
   const name = segments.at(-1) ?? "";
-  if (name === ".git" || name === "node_modules") return `"${name}" is not accessible.`;
+  if (name === ".git" || name === "node_modules" || name === ".ssh") return `"${name}" is not accessible.`;
+  if (segments.at(-2) === ".bundle" && name === "config") return '".bundle/config" may contain secrets and is not accessible.';
   if (SECRET_FILE_PATTERNS.some((p) => p.test(name))) return `"${name}" may contain secrets and is not accessible.`;
   return undefined;
 }
@@ -208,6 +216,9 @@ export async function searchSourceCode(root: string, query: string, options: Sea
   const flags = options.caseSensitive ? "" : "i";
   let matcher: (line: string) => boolean;
   if (options.regex) {
+    if (UNSAFE_REGEX_QUANTIFIER.test(query)) {
+      throw new SourceAccessDeniedError("INVALID_ARGUMENT", "Regex rejected: nested or stacked quantifiers risk backtracking.");
+    }
     let re: RegExp;
     try {
       re = new RegExp(query, flags);

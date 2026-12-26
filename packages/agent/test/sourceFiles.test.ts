@@ -45,12 +45,35 @@ const code = async (p: Promise<unknown>): Promise<string> => {
 
 describe("denyReason", () => {
   it("blocks secrets, VCS internals and dependency trees", () => {
-    for (const p of [".env", ".env.local", "a/.env.production", ".npmrc", "keys/server.pem", "id_rsa", "node_modules/x/y.js", ".git/config", "a/b/credentials.json"]) {
+    for (const p of [
+      ".env",
+      ".env.local",
+      "a/.env.production",
+      ".npmrc",
+      ".pgpass",
+      ".git-credentials",
+      ".bundle/config",
+      ".ssh/config",
+      "dev.sqlite3",
+      "storage/app.db",
+      "config/master.key",
+      "config/credentials.yml.enc",
+      "keys/server.pem",
+      "id_rsa",
+      "node_modules/x/y.js",
+      ".git/config",
+      "a/b/credentials.json"
+    ]) {
       expect(denyReason(p), p).toBeTypeOf("string");
     }
     for (const p of ["src/env.ts", "src/environment.ts", "README.md", "src/keyboard.ts", "docs/git.md"]) {
       expect(denyReason(p), p).toBeUndefined();
     }
+  });
+
+  it("rejects regex patterns with nested or stacked quantifiers", async () => {
+    expect(await code(searchSourceCode(root, "(a+)+", { regex: true }))).toBe("INVALID_ARGUMENT");
+    expect(await code(searchSourceCode(root, "a*+", { regex: true }))).toBe("INVALID_ARGUMENT");
   });
 });
 
